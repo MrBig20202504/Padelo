@@ -1,0 +1,471 @@
+import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  FaPaperPlane, FaPhoneAlt, FaVideo, FaCamera,
+  FaPaperclip, FaMapMarkerAlt, FaUserPlus,
+  FaFlag, FaFlickr, FaPlus
+} from "react-icons/fa";
+import { Popover, OverlayTrigger, Overlay } from "react-bootstrap";
+import io from "socket.io-client";
+import "../css/Chat.css";
+import { SOCKET_URL, API_FRIEND_URL, API_CHAT_URL } from "../Data/API";
+import { useAuth } from '../Data/AuthContext';
+import emojis from '../Data/Emojis';
+
+const Chat = () => {
+  const navigate = useNavigate();
+  const socketRef = useRef(null);
+  const { token, user } = useAuth();
+  const [emojiSearch, setEmojiSearch] = useState("");
+  const [chatInput, setChatInput] = useState("");
+  const [room, setRoom] = useState("");
+  const [messages, setMessages] = useState({});
+  const [showEmojiPopover, setShowEmojiPopover] = useState(false);
+  const emojiTriggerRef = useRef(null);
+  const chatRef = useRef(null);
+  const inputRef = useRef(null);
+  const [friends, setFriends] = useState([]);
+  const [selectedFriend, setSelectedFriend] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(user.id);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const prevRoomRef = useRef(null);
+
+  useEffect(() => {
+    socketRef.current = io.connect(SOCKET_URL, { auth: { token } });
+
+    return () => {
+      socketRef.current.disconnect();
+    };
+  }, [token]);
+
+  useEffect(() => {
+    const loadFriends = async () => {
+      try {
+        const response = await fetch(`${API_FRIEND_URL}/friends`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const result = await response.json();
+        setFriends(result.data);
+        if (result.data.length > 0) setSelectedFriend(result.data[0]);
+      } catch (error) {
+        console.error('Error fetching friends:', error);
+      }
+    };
+    loadFriends();
+  }, [token]);
+
+  useEffect(() => {
+    if (!socketRef.current) return;
+
+    const handleReceiveMessage = (data) => {
+      console.log("Received message:", data);
+      console.log("Current room:", room);
+      console.log("Message room:", data.roomId);
+      const isMe = data.senderId.toString() === currentUserId.toString();
+      console.log("isMe:", isMe);
+      const friend = friends.find(f => f.chatRoom.id.toString() === String(data.roomId));
+      console.log("Found friend:", friend);
+      if (!friend && !isMe) {
+        console.log("No friend found, ignoring message");
+        return;
+      }
+      const time = new Date().toLocaleTimeString();
+      const profileImage = isMe ? user.profilePicture || "images/resources/userlist-1.jpg" :
+        friend?.profilePicture || "images/resources/userlist-1.jpg";
+
+      const newMsg = {
+        sender: isMe ? "me" : "friend",
+        content: data.content,
+        profileImage,
+        imageUrl: data.imgBase64 ? `data:${data.imgType};base64,${data.imgBase64}` : "",
+        time
+      };
+
+      setMessages((prev) => ({
+        ...prev,
+        [String(data.roomId)]: [...(prev[String(data.roomId)] || []), newMsg]
+      }));
+    };
+
+    socketRef.current.on("receive_message", handleReceiveMessage);
+
+    return () => {
+      socketRef.current.off("receive_message", handleReceiveMessage);
+    };
+  }, [currentUserId, friends, user, room]);
+
+  useEffect(() => {
+    if (friends.length > 0) {
+      const firstRoom = String(friends[0].chatRoom.id);
+      setRoom(firstRoom);
+    }
+  }, [friends]);
+
+  useEffect(() => {
+    if (socketRef.current && room && room !== prevRoomRef.current) {
+      if (prevRoomRef.current) {
+        socketRef.current.emit("leave_room", { room: prevRoomRef.current });
+      }
+      socketRef.current.emit("join_room", { room });
+      prevRoomRef.current = room;
+    }
+  }, [room]);
+
+  useEffect(() => {
+    if (room) {
+      const loadMessages = async () => {
+        try {
+          const response = await fetch(`${API_CHAT_URL}/messages?roomId=${room}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          const result = await response.json();
+          const formattedMessages = result.data.map((msg) => {
+            const isMe = String(msg.sender.id) === String(currentUserId);
+            const profileImage = isMe ? user.profilePicture || "images/resources/userlist-1.jpg" :
+              selectedFriend?.profilePicture || "images/resources/userlist-1.jpg";
+            return {
+              sender: isMe ? "me" : "friend",
+              content: msg.content,
+              profileImage,
+              imageUrl: msg.imageUrl || "",
+              time: new Date(msg.sentAt).toLocaleTimeString()
+            };
+          });
+          setMessages((prev) => ({ ...prev, [room]: formattedMessages }));
+        } catch (error) {
+          console.error('Error fetching messages:', error);
+        }
+      };
+      loadMessages();
+    }
+  }, [room, token, currentUserId, user, selectedFriend]);
+
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }, [messages, room]);
+
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.style.height = 'auto';
+      inputRef.current.style.height = `${inputRef.current.scrollHeight}px`;
+    }
+  }, [chatInput]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (emojiTriggerRef.current && !emojiTriggerRef.current.contains(event.target)) {
+        setShowEmojiPopover(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleFriendClick = (friend) => {
+    setSelectedFriend(friend);
+    const roomId = String(friend.chatRoom.id);
+    setRoom(roomId);
+  };
+
+  const handleEmojiClick = (emoji) => {
+    setChatInput((prev) => prev + emoji);
+    setShowEmojiPopover(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      handleImageChange(file);
+    }
+  };
+
+  const handleDragOver = (e) => e.preventDefault();
+
+  const handleImageChange = (file) => {
+    if (!file || !file.type.match(/^image\/(jpeg|png|gif|webp)$/)) {
+      alert("Only image files (jpg, png, gif, webp) are allowed.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Image size should not exceed 5MB.");
+      return;
+    }
+
+    setSelectedImage(file);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setImagePreview(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const sendMessage = async () => {
+    if ((chatInput.trim() || selectedImage) && room) {
+      let base64Image = "";
+      let imgType = "";
+
+      if (selectedImage) {
+        const file = selectedImage;
+        imgType = file.type;
+        base64Image = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64 = reader.result.split(',')[1];
+            resolve(base64);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const msg = {
+        senderId: currentUserId,
+        receiverId: selectedFriend.id,
+        content: chatInput,
+        imgBase64: base64Image,
+        imgType: imgType,
+        roomId: room
+      };
+
+      socketRef.current.emit("send_message", msg);
+
+      const time = new Date().toLocaleTimeString();
+      const profileImage = user.profilePicture || "images/resources/userlist-1.jpg";
+
+      const newMsg = {
+        sender: "me",
+        content: chatInput,
+        profileImage,
+        imageUrl: base64Image ? `data:${imgType};base64,${base64Image}` : "",
+        time
+      };
+
+      setMessages((prev) => ({
+        ...prev,
+        [room]: [...(prev[room] || []), newMsg]
+      }));
+
+      setChatInput("");
+      setSelectedImage(null);
+      setImagePreview(null);
+    }
+  };
+
+  const handleSendMessage = (e) => {
+    e.preventDefault();
+    sendMessage();
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      if (e.altKey) {
+        setChatInput((prev) => prev + '\n');
+      } else {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+  };
+
+  const renderOptionsPopover = (
+    <Popover className="ch-popover">
+      <Popover.Body>
+        <div className="ch-options-menu">
+          <a href="#" title=""><FaCamera /> Photo Camera</a>
+          <a href="#" title="" onClick={() => document.getElementById('imageUpload').click()}><FaPaperclip /> Attach Photo</a>
+          <input type="file" id="imageUpload" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageChange(e.target.files[0])} />
+          <a href="#" title=""><FaVideo /> Video Library</a>
+          <a href="#" title=""><FaMapMarkerAlt /> Share Location</a>
+          <a href="#" title=""><FaUserPlus /> Share Contact</a>
+        </div>
+      </Popover.Body>
+    </Popover>
+  );
+
+  const renderSmilesPopover = (
+    <Popover className="ch-popover">
+      <Popover.Body>
+        <div className="ch-emoji-container">
+          <input
+            type="text"
+            placeholder="Search emojis (e.g., bored, angry)"
+            value={emojiSearch}
+            onChange={(e) => setEmojiSearch(e.target.value)}
+            className="ch-emoji-search"
+          />
+          <div className="ch-emoji-grid">
+            {emojis.filter((emo) =>
+              emo.name.toLowerCase().includes(emojiSearch.toLowerCase())
+            ).map((emo, index) => (
+              <span
+                key={index}
+                onClick={() => handleEmojiClick(emo.emoji)}
+                style={{ cursor: "pointer", fontSize: "24px" }}
+              >
+                {emo.emoji}
+              </span>
+            ))}
+          </div>
+        </div>
+      </Popover.Body>
+    </Popover>
+  );
+
+  return (
+    <section>
+      <div className="gap">
+        <div className="container">
+          <div className="row">
+            <div className="col-lg-12">
+              <div id="page-contents" className="row ch-merged20">
+                <div className="col-lg-8">
+                  <div className="ch-main-wraper">
+                    <h3 className="ch-main-title">Messages</h3>
+                    <div className="ch-message-box">
+                      <div className="ch-message-header">
+                        {friends.map((friend) => (
+                          <div
+                            key={friend.id}
+                            className={`ch-useravatar ${selectedFriend?.id === friend.id ? 'ch-active' : ''}`}
+                            onClick={() => handleFriendClick(friend)}
+                          >
+                            <img loading="lazy" src={friend.profilePicture} alt="" />
+                            <span>{friend.firstName}</span>
+                            <div className={`ch-status ${friend.online ? 'ch-online' : 'ch-offline'}`}></div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="ch-message-content">
+                        <div className="ch-chat-header">
+                          <div className={`ch-status ${selectedFriend?.online ? 'ch-online' : 'ch-offline'}`}></div>
+                          <h6>{selectedFriend?.online ? 'online' : `last seen on ${new Date(selectedFriend?.lastSeen).toLocaleString()}`}</h6>
+                          <div className="ch-corss">
+                            <span className="ch-report"><FaFlag /></span>
+                            <span className="ch-options"><FaFlickr /></span>
+                          </div>
+                        </div>
+                        <div className="ch-chat-content">
+
+                          {/* In the chatting area */}
+                          <ul className="ch-chatting-area" ref={chatRef}>
+                            {(messages[room] || []).map((msg, index) => (
+                              <li key={index} className={msg.sender === "me" ? "ch-me" : "ch-friend"}>
+                                <figure><img loading="lazy" src={msg.profileImage} alt="" /></figure>
+                                <div className="ch-message-wrapper">
+                                  {msg.content && (
+                                    <p className={msg.imageUrl ? "ch-message-with-image" : ""}>
+                                      {msg.content}
+                                    </p>
+                                  )}
+                                  {msg.imageUrl && (
+                                    <img loading="lazy"
+                                      src={msg.imageUrl}
+                                      alt="attached"
+                                      className="ch-message-image"
+                                    />
+                                  )}
+                                  <span>{msg.time}</span>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+
+                          {/* Update your image preview section to use the new button style */}
+                          {imagePreview && (
+                            <div className="ch-image-preview">
+                              <img loading="lazy" src={imagePreview} alt="preview" />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedImage(null);
+                                  setImagePreview(null);
+                                }}
+                                aria-label="Remove image"
+                              />
+                            </div>
+                          )}
+                          <div className="ch-message-text-container">
+                            <OverlayTrigger trigger="click" placement="top" overlay={renderOptionsPopover}>
+                              <div className="ch-more-attachments">
+                                <FaPlus />
+                              </div>
+                            </OverlayTrigger>
+                            <form onSubmit={handleSendMessage}>
+                              <span
+                                className="ch-emojie"
+                                ref={emojiTriggerRef}
+                                onClick={() => setShowEmojiPopover(!showEmojiPopover)}
+                              >
+                                <img loading="lazy" src="images/smiles/happy.png" alt="" />
+                              </span>
+                              {showEmojiPopover && (
+                                <Overlay
+                                  show={showEmojiPopover}
+                                  target={emojiTriggerRef.current}
+                                  placement="top"
+                                  container={emojiTriggerRef.current}
+                                  containerPadding={20}
+                                >
+                                  {renderSmilesPopover}
+                                </Overlay>
+                              )}
+                              <textarea
+                                ref={inputRef}
+                                rows="1"
+                                placeholder="say something..."
+                                value={chatInput}
+                                onChange={(e) => setChatInput(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                onDrop={handleDrop}
+                                onDragOver={handleDragOver}
+                                style={{ overflowY: "hidden", resize: "none" }}
+                              ></textarea>
+                              <button type="submit" title="send"><FaPaperPlane /></button>
+                            </form>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="col-lg-4">
+                  <div className="ch-profile-short">
+                    <div className="ch-chating-head">
+                      <div className="ch-s-left">
+                        <h5>{selectedFriend?.firstName} {selectedFriend?.lastName}</h5>
+                        <p>Vietnam</p>
+                      </div>
+                      <div className="ch-s-right">
+                        <span title="Call Video"><FaVideo size={24} /></span>
+                        <span title="Call Audio"><FaPhoneAlt size={24} /></span>
+                      </div>
+                    </div>
+                    <div className="ch-short-intro">
+                      <figure><img loading="lazy" src={selectedFriend?.profilePicture} alt="" /></figure>
+                      <ul>
+                        <li>
+                          <span>Display Name</span>
+                          <p>{selectedFriend?.firstName}</p>
+                        </li>
+                        <li>
+                          <span>Local time</span>
+                          <p>{new Date(selectedFriend?.lastSeen).toLocaleTimeString()}</p>
+                        </li>
+                      </ul>
+                      <a className="ch-button ch-primary ch-circle" onClick={() => navigate(`/profile/${selectedFriend?.id}`)} title="">view Profile</a>
+                      <a className="ch-button ch-primary ch-circle ch-danger" href="#" title="">Block Chat</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default Chat;

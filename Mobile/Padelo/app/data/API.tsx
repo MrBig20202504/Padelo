@@ -1,0 +1,10 @@
+export const SOCKET_URL = "http://10.60.1.203:3001";
+export const API_NOTI_URL = "http://10.60.1.203:8080/data/notification";
+export const API_CHAT_URL = "http://10.60.1.203:8080/data/chat";
+export const API_BASE_URL = "http://10.60.1.203:8080/data/user";
+export const API_CLOUD_URL = "http://10.60.1.203:8080/data/google-cloud";
+export const API_SECRET_URL = "http://10.60.1.203:8080/data/secret-bio"; 
+export const API_HOBBIES_URL = "http://10.60.1.203:8080/data/behaviors";
+export const API_POST_URL = "http://10.60.1.203:8080/data/post";
+export const API_FRIEND_URL = "http://10.60.1.203:8080/data/friendships";
+export default () => null;

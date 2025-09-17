@@ -1,0 +1,330 @@
+/* Slim Notification Component CSS - Light Theme */
+
+.mesg-notif {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background-color: #f8f9fa !important;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    text-decoration: none;
+    color: #212529 !important;
+}
+
+.mesg-notif:hover {
+    background-color: #e9ecef !important;
+}
+
+.mesg-notif svg {
+    font-size: 18px;
+}
+
+/* Notification Badge */
+.mesg-notif::after {
+    content: attr(data-count);
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background-color: #dc3545 !important;
+    color: white !important;
+    border-radius: 8px;
+    padding: 1px 4px;
+    font-size: 10px;
+    font-weight: 600;
+    min-width: 14px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid white !important;
+    box-sizing: border-box;
+}
+
+.mesg-notif[data-count="0"]::after,
+.mesg-notif:not([data-count])::after {
+    display: none;
+}
+
+/* Slim Notification Dropdown */
+.notification-dropdown {
+    position: absolute;
+    top: 42px;
+    right: -200px;
+    width: 350px;
+    background: white !important;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1) !important;
+    border: 1px solid #dee2e6 !important;
+    z-index: 1000;
+    overflow: hidden;
+    margin-top: 4px;
+    animation: fadeInDown 0.15s ease-out;
+}
+
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Slim Header */
+.notification-header {
+    padding: 0px 16px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #212529 !important;
+    border-bottom: 1px solid #e9ecef !important;
+    background: #f8f9fa !important;
+}
+
+/* Slim Notification List */
+.notification-dropdown ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 560px;
+    overflow-y: auto;
+}
+
+.notification-dropdown ul::-webkit-scrollbar {
+    width: 6px;
+}
+
+.notification-dropdown ul::-webkit-scrollbar-track {
+    background: #f8f9fa !important;
+}
+
+.notification-dropdown ul::-webkit-scrollbar-thumb {
+    background: #ced4da !important;
+    border-radius: 3px;
+}
+
+/* Slim Notification Items */
+.notification-dropdown li {
+    display: flex;
+    align-items: flex-start;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background-color 0.1s ease;
+    border-bottom: 1px solid #f1f3f4 !important;
+    position: relative;
+    gap: 8px;
+    line-height: 20px;
+    height: px;
+}
+
+.notification-dropdown li:hover {
+    background-color: #f8f9fa !important;
+}
+
+.notification-dropdown li:last-child {
+    border-bottom: none;
+}
+
+.notification-dropdown li.unread {
+    background-color: #e3f2fd !important;
+    border-left: 2px solid #2196f3 !important;
+}
+
+.notification-dropdown li.unread::after {
+    content: '';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 6px;
+    background-color: #2196f3 !important;
+    border-radius: 50%;
+}
+
+/* Slim Avatar */
+.notification-dropdown li img {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    object-fit: cover;
+}
+
+/* Slim Content Area */
+.notification-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-message {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.notification-message svg {
+    margin-top: 2px;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.notification-message span {
+    font-size: 13px;
+    line-height: 1.3;
+    color: #212529 !important;
+    word-wrap: break-word;
+
+}
+
+.notification-time {
+    font-size: 11px;
+    color: #6c757d !important;
+    margin-bottom: 4px;
+}
+
+/* Notification Type Colors */
+.notification-dropdown li.friend_request svg {
+    color: #4caf50 !important;
+}
+
+.notification-dropdown li.friend_request_accepted svg {
+    color: #4caf50 !important;
+}
+
+.notification-dropdown li.message_received svg {
+    color: #2196f3 !important;
+}
+
+.notification-dropdown li.post_liked svg {
+    color: #2196f3 !important;
+}
+
+.notification-dropdown li.comment_received svg {
+    color: #ff9800 !important;
+}
+
+.notification-dropdown li.post_reviewed svg {
+    color: #ff9800 !important;
+}
+
+.notification-dropdown li.post_approved svg {
+    color: #4caf50 !important;
+}
+
+/* Slim Action Buttons */
+.notification-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 4px;
+
+}
+
+.notification-actions button,
+.view-link {
+    padding: 4px 8px !important;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 2;
+    width: 100%;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: none;
+    outline: none;
+}
+
+.no-accept-btn {
+    background-color: #2196f3 !important;
+    color: white !important;
+}
+
+.no-accept-btn:hover {
+    background-color: #1976d2 !important;
+}
+
+.no-decline-btn {
+    background-color: #e9ecef !important;
+    color: #212529 !important;
+}
+
+.no-decline-btn:hover {
+    background-color: #dee2e6 !important;
+}
+
+.view-link {
+    background-color: #f1f3f4 !important;
+    color: #2196f3 !important;
+    display: inline-block;
+    margin-top: 4px;
+}
+
+.view-link:hover {
+    background-color: #e9ecef !important;
+    color: #1976d2 !important;
+    text-decoration: none;
+}
+
+/* Empty State */
+.empty-notification {
+    padding: 20px;
+    text-align: center;
+    color: #6c757d !important;
+    font-size: 13px;
+}
+
+/* Notification Dot Styles */
+.mesg-notif {
+    position: relative;
+    display: inline-block;
+}
+
+.notification-dot {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background-color: #ff4444;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid white;
+    z-index: 10;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .notification-dropdown {
+        width: 280px;
+        right: -10px;
+    }
+
+    .notification-dropdown li img {
+        width: 32px;
+        height: 32px;
+    }
+
+    .notification-dropdown li {
+        padding: 6px 10px;
+    }
+
+    .notification-header {
+        padding: 10px 12px;
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 480px) {
+    .notification-dropdown {
+        width: 100vw;
+        right: -20px;
+        border-radius: 0;
+        margin-top: 0;
+    }
+}
